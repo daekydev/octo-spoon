@@ -46,6 +46,9 @@ jobs:
           cd crates/octo-android
           cargo ndk -t armeabi-v7a -t arm64-v8a -o ../../android/app/src/main/jniLibs build --release
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug --stacktrace
