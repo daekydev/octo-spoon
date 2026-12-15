@@ -9,5 +9,6 @@ object OctoNative {
     external fun hostArch(): String
     external fun inspectApk(path: String): String
     external fun needsTranslation(path: String): Boolean
+    external fun runElf(path: String): String
     external fun memoryLimitBytes(): Long
 }

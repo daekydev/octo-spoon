@@ -9,6 +9,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Pick APK" />
+    <Button
+        android:id="@+id/runElfButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Run ARM64 ELF" />
     <TextView
         android:id="@+id/status"
         android:layout_width="match_parent"

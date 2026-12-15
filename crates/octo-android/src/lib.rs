@@ -2,7 +2,7 @@ use jni::objects::{JClass, JString};
 use jni::sys::jboolean;
 use jni::JNIEnv;
 use octo_core::{inspect_apk, Arch, MemoryBudget};
-use octo_engine::{DefaultEngine, Engine};
+use octo_engine::{DefaultEngine, Engine, run_elf};
 use std::fs::File;
 use std::io::BufReader;
 
@@ -69,6 +69,35 @@ pub extern "C" fn Java_com_octospoon_app_OctoNative_needsTranslation<'a>(
         1
     } else {
         0
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn Java_com_octospoon_app_OctoNative_runElf<'a>(
+    mut env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    path: JString<'a>,
+) -> JString<'a> {
+    let path: String = env.get_string(&path).map(|s| s.into()).unwrap_or_default();
+    let bytes = match std::fs::read(&path) {
+        Ok(b) => b,
+        Err(e) => return env.new_string(format!("read error: {}", e)).unwrap(),
+    };
+    match run_elf(&bytes, 10_000_000) {
+        Ok(r) => {
+            let mut s = String::from_utf8_lossy(&r.output).to_string();
+            s.push_str(&format!(
+                "\n[halted={}, exit={}, steps={}]",
+                r.halted, r.exit_code, r.steps
+            ));
+            if let Some(e) = r.error {
+                s.push_str(&format!("\nerror: {}", e));
+            }
+            env.new_string(s).unwrap_or_else(|_| env.new_string("").unwrap())
+        }
+        Err(e) => env
+            .new_string(format!("run error: {}", e))
+            .unwrap_or_else(|_| env.new_string("").unwrap()),
     }
 }
 

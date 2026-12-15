@@ -11,8 +11,11 @@ import androidx.appcompat.app.AppCompatActivity
 class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
 
-    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+    private val apkPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let { handleApk(it) }
+    }
+    private val elfPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri?.let { handleElf(it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,21 +24,29 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         status = findViewById(R.id.status)
         findViewById<Button>(R.id.pickButton).setOnClickListener {
-            picker.launch(arrayOf("application/vnd.android.package-archive", "application/zip"))
+            apkPicker.launch(arrayOf("application/vnd.android.package-archive", "application/zip"))
+        }
+        findViewById<Button>(R.id.runElfButton).setOnClickListener {
+            elfPicker.launch(arrayOf("*/*"))
         }
         status.text = "Host arch: ${OctoNative.hostArch()}\nMemory limit: ${OctoNative.memoryLimitBytes()} bytes"
     }
 
     private fun handleApk(uri: Uri) {
-        // Copy to cache to get a real path
         val file = java.io.File(cacheDir, "picked.apk")
         contentResolver.openInputStream(uri)?.use { input ->
             file.outputStream().use { out -> input.copyTo(out) }
         }
         val info = OctoNative.inspectApk(file.absolutePath)
         val needs = OctoNative.needsTranslation(file.absolutePath)
-        status.text = "$info\nneedsTranslation=$needs\n\n" +
-            "Note: on a true 32-bit kernel, 64-bit guest code cannot run natively. " +
-            "OctoSpoon uses a pluggable translator (see docs/ARCHITECTURE.md)."
+        status.text = "$info\nneedsTranslation=$needs"
+    }
+
+    private fun handleElf(uri: Uri) {
+        val file = java.io.File(cacheDir, "picked.elf")
+        contentResolver.openInputStream(uri)?.use { input ->
+            file.outputStream().use { out -> input.copyTo(out) }
+        }
+        status.text = "Running ELF...\n" + OctoNative.runElf(file.absolutePath)
     }
 }
