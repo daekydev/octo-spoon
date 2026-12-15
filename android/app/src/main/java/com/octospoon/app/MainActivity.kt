@@ -32,6 +32,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.shizukuButton).setOnClickListener {
             openShizuku()
         }
+        findViewById<Button>(R.id.shortcutButton).setOnClickListener {
+            createShortcut()
+        }
+        handleIncomingIntent(intent)
         refreshStatus()
     }
 
@@ -81,4 +85,52 @@ class MainActivity : AppCompatActivity() {
                 "then start it via Wireless debugging, and try again."
         }
     }
+
+    private var selectedApkPath: String? = null
+
+    private fun handleIncomingIntent(i: Intent?) {
+        val path = i?.getStringExtra("apkPath")
+        if (path != null) {
+            selectedApkPath = path
+            try {
+                val info = OctoNative.inspectApk(path)
+                val compat = OctoNative.compatibility(path)
+                val needs = OctoNative.needsTranslation(path)
+                status.text = "$info\ncompatibility=$compat\nneedsTranslation=$needs"
+            } catch (e: Exception) {
+                status.text = "Error: ${e.message}"
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun createShortcut() {
+        val path = selectedApkPath
+        if (path == null) {
+            status.text = "Pick an APK first, then create a shortcut."
+            return
+        }
+        val sm = getSystemService(android.content.pm.ShortcutManager::class.java)
+        if (sm == null || !sm.isRequestPinShortcutSupported) {
+            status.text = "Pinned shortcuts are not supported on this launcher."
+            return
+        }
+        val intent = Intent(this, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            putExtra("apkPath", path)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val shortcut = android.content.pm.ShortcutInfo.Builder(this, "octo_$path")
+            .setShortLabel(java.io.File(path).name)
+            .setIntent(intent)
+            .build()
+        sm.requestPinShortcut(shortcut, null)
+        status.text = "Shortcut requested. Accept it on the home screen.\n" +
+            "Opening it runs the app through OctoSpoon."
+    }
 }
+

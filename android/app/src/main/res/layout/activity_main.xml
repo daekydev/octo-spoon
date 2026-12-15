@@ -19,6 +19,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Open Shizuku" />
+    <Button
+        android:id="@+id/shortcutButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Create shortcut for picked APK" />
     <TextView
         android:id="@+id/status"
         android:layout_width="match_parent"
