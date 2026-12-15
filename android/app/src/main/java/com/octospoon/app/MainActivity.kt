@@ -102,6 +102,10 @@ class MainActivity : AppCompatActivity() {
                 val compat = OctoNative.compatibility(path)
                 val needs = OctoNative.needsTranslation(path)
                 status.text = "$info\ncompatibility=$compat\nneedsTranslation=$needs"
+                // Shortcut launch: run the selected app in the VM automatically.
+                if (i?.action == Intent.ACTION_VIEW) {
+                    launchVm()
+                }
             } catch (e: Exception) {
                 status.text = "Error: ${e.message}"
             }
