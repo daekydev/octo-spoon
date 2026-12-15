@@ -38,8 +38,9 @@ class MainActivity : AppCompatActivity() {
             file.outputStream().use { out -> input.copyTo(out) }
         }
         val info = OctoNative.inspectApk(file.absolutePath)
+        val compat = OctoNative.compatibility(file.absolutePath)
         val needs = OctoNative.needsTranslation(file.absolutePath)
-        status.text = "$info\nneedsTranslation=$needs"
+        status.text = "$info\ncompatibility=$compat\nneedsTranslation=$needs"
     }
 
     private fun handleElf(uri: Uri) {

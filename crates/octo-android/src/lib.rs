@@ -1,7 +1,7 @@
 use jni::objects::{JClass, JString};
 use jni::sys::jboolean;
 use jni::JNIEnv;
-use octo_core::{inspect_apk, Arch, MemoryBudget};
+use octo_core::{classify, inspect_apk, Arch, MemoryBudget};
 use octo_engine::{DefaultEngine, Engine, run_elf};
 use std::fs::File;
 use std::io::BufReader;
@@ -47,6 +47,34 @@ pub extern "C" fn Java_com_octospoon_app_OctoNative_inspectApk<'a>(
         ))
     })()
     .unwrap_or_default();
+    env.new_string(result).unwrap_or_else(|_| env.new_string("").unwrap())
+}
+
+#[no_mangle]
+pub extern "C" fn Java_com_octospoon_app_OctoNative_compatibility<'a>(
+    mut env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    path: JString<'a>,
+) -> JString<'a> {
+    let path: String = env.get_string(&path).map(|s| s.into()).unwrap_or_default();
+    let f = match File::open(&path) {
+        Ok(f) => f,
+        Err(e) => return env.new_string(format!("open error: {}", e)).unwrap(),
+    };
+    let info = match inspect_apk(BufReader::new(f)) {
+        Ok(i) => i,
+        Err(e) => return env.new_string(format!("inspect error: {}", e)).unwrap(),
+    };
+    let host = Arch::host();
+    let report = classify(&info, host);
+    let result = format!(
+        "path={:?};runnable={};abis={:?};nativeLibs={};reasons={}",
+        report.path,
+        report.runnable(),
+        report.abis,
+        report.native_lib_count,
+        report.reasons.join(" | ")
+    );
     env.new_string(result).unwrap_or_else(|_| env.new_string("").unwrap())
 }
 
