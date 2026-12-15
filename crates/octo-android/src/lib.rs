@@ -1,0 +1,81 @@
+use jni::objects::{JClass, JString};
+use jni::sys::jboolean;
+use jni::JNIEnv;
+use octo_core::{inspect_apk, Arch, MemoryBudget};
+use octo_engine::{DefaultEngine, Engine};
+use std::fs::File;
+use std::io::BufReader;
+
+#[no_mangle]
+pub extern "C" fn Java_com_octospoon_app_OctoNative_init(_env: JNIEnv, _class: JClass) {
+    let _ = android_logger::init_once(
+        android_logger::Config::default().with_max_level(log::LevelFilter::Info),
+    );
+    log::info!("OctoSpoon native init");
+}
+
+#[no_mangle]
+pub extern "C" fn Java_com_octospoon_app_OctoNative_hostArch<'a>(env: JNIEnv<'a>, _class: JClass<'a>) -> JString<'a> {
+    let arch = Arch::host();
+    let s = format!("{:?}", arch);
+    env.new_string(s).unwrap_or_else(|_| env.new_string("Unknown").unwrap())
+}
+
+#[no_mangle]
+pub extern "C" fn Java_com_octospoon_app_OctoNative_inspectApk<'a>(
+    mut env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    path: JString<'a>,
+) -> JString<'a> {
+    let path: String = env.get_string(&path).map(|s| s.into()).unwrap_or_default();
+    let result = (|| -> Option<String> {
+        let f = File::open(&path).ok()?;
+        let reader = BufReader::new(f);
+        let info = inspect_apk(reader).ok()?;
+        let host = Arch::host();
+        let engine = DefaultEngine;
+        let decision = engine.decide(&info, host);
+        let abis: Vec<String> = info.abis.iter().map(|a| format!("{:?}", a)).collect();
+        Some(format!(
+            "package={};abis={};has64={};has32={};decision={:?};entries={}",
+            info.package_name.clone().unwrap_or_default(),
+            abis.join(","),
+            info.has_64bit,
+            info.has_32bit,
+            decision,
+            info.entry_count
+        ))
+    })()
+    .unwrap_or_default();
+    env.new_string(result).unwrap_or_else(|_| env.new_string("").unwrap())
+}
+
+#[no_mangle]
+pub extern "C" fn Java_com_octospoon_app_OctoNative_needsTranslation<'a>(
+    mut env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    path: JString<'a>,
+) -> jboolean {
+    let path: String = env.get_string(&path).map(|s| s.into()).unwrap_or_default();
+    let f = match File::open(&path) {
+        Ok(f) => f,
+        Err(_) => return 0,
+    };
+    let info = match inspect_apk(BufReader::new(f)) {
+        Ok(i) => i,
+        Err(_) => return 0,
+    };
+    if info.needs_translation(Arch::host()) {
+        1
+    } else {
+        0
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn Java_com_octospoon_app_OctoNative_memoryLimitBytes<'a>(
+    _env: JNIEnv<'a>,
+    _class: JClass<'a>,
+) -> i64 {
+    MemoryBudget::for_4gb().limit_bytes as i64
+}

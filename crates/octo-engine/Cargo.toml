@@ -1,0 +1,9 @@
+[package]
+name = "octo-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+octo-core = { path = "../octo-core" }
+thiserror = { workspace = true }
