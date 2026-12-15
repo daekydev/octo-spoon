@@ -57,3 +57,15 @@ is about 1 GB.
 
 ## Build
 APKs are built in GitHub Actions (see `.github/workflows/build.yml`).
+## VM path (64-bit app on 32-bit host)
+A 32-bit kernel cannot run 64-bit native code. OctoSpoon therefore launches
+a QEMU AArch64 guest for apps that need translation. Modern QEMU (10+)
+removed 32-bit hosts for 64-bit guests, so on armeabi-v7a hosts you must
+use QEMU 9. Install it via Termux:
+  pkg install tur-repo
+  pkg install qemu-system-x86-64-9
+This package provides `qemu-system-aarch64` for 32-bit hosts. OctoSpoon
+looks for the binary in the app files dir, Termux, and common system paths;
+if it is missing, "Run VM" prints these steps. Minimum guest RAM is 512 MB
+(clamped). OctoSpoon does not bundle a guest image; place one at
+/data/local/tmp/android-arm64.img or pass your own.

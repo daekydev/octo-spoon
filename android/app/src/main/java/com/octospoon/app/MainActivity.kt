@@ -142,14 +142,49 @@ class MainActivity : AppCompatActivity() {
             "Opening it runs the app through OctoSpoon."
     }
 
+    private fun findQemu(): String? {
+        val candidates = listOf(
+            java.io.File(filesDir, "qemu-system-aarch64"),
+            java.io.File("/data/data/com.octospoon.app/files/qemu-system-aarch64"),
+            java.io.File("/data/data/com.termux/files/usr/bin/qemu-system-aarch64"),
+            java.io.File("/system/bin/qemu-system-aarch64"),
+            java.io.File("/usr/bin/qemu-system-aarch64"),
+            java.io.File("/data/local/tmp/qemu-system-aarch64")
+        )
+        // extract bundled asset if present
+        try {
+            assets.open("qemu-system-aarch64").use { input ->
+                val out = java.io.File(filesDir, "qemu-system-aarch64")
+                out.outputStream().use { o -> input.copyTo(o) }
+                out.setExecutable(true)
+            }
+        } catch (_: Exception) { }
+        for (f in candidates) {
+            if (f.exists() && f.canExecute()) return f.absolutePath
+        }
+        return null
+    }
+
     private fun launchVm() {
         val guestImage = "/data/local/tmp/android-arm64.img"
         val apk = selectedApkPath ?: ""
         val cmd = OctoNative.qemuCommand(guestImage, apk, 512)
-        status.text = "VM command:\n$cmd\n\nLaunching..."
+        val qemu = findQemu()
+        if (qemu == null) {
+            status.text = "QEMU not found.\n" +
+                "A 32-bit kernel cannot run 64-bit code natively; OctoSpoon needs QEMU 9.\n" +
+                "Install Termux, then run:\n" +
+                "  pkg install tur-repo\n" +
+                "  pkg install qemu-system-x86-64-9\n" +
+                "This provides qemu-system-aarch64 for 32-bit hosts.\n" +
+                "Or place a qemu-system-aarch64 binary in ${filesDir.absolutePath}."
+            return
+        }
+        val fullCmd = cmd.replaceFirst("qemu-system-aarch64", qemu)
+        status.text = "VM command:\n$fullCmd\n\nLaunching..."
         Thread {
             try {
-                val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", cmd))
+                val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", fullCmd))
                 val out = proc.inputStream.bufferedReader().readText()
                 val err = proc.errorStream.bufferedReader().readText()
                 runOnUiThread {
