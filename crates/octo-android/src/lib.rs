@@ -133,14 +133,14 @@ pub extern "C" fn Java_com_octospoon_app_OctoNative_runElf<'a>(
 pub extern "C" fn Java_com_octospoon_app_OctoNative_qemuCommand<'a>(
     mut env: JNIEnv<'a>,
     _class: JClass<'a>,
-    guestImage: JString<'a>,
-    apkPath: JString<'a>,
-    ramMb: jni::sys::jint,
+    guest_image: JString<'a>,
+    apk_path: JString<'a>,
+    ram_mb: jni::sys::jint,
 ) -> JString<'a> {
-    let gi: String = env.get_string(&guestImage).map(|s| s.into()).unwrap_or_default();
-    let ap: String = env.get_string(&apkPath).map(|s| s.into()).unwrap_or_default();
+    let gi: String = env.get_string(&guest_image).map(|s| s.into()).unwrap_or_default();
+    let ap: String = env.get_string(&apk_path).map(|s| s.into()).unwrap_or_default();
     let apk = if ap.is_empty() { None } else { Some(ap.as_str()) };
-    let cmd = qemu_command(&gi, apk, ramMb as u32);
+    let cmd = qemu_command(&gi, apk, ram_mb as u32);
     env.new_string(cmd).unwrap_or_else(|_| env.new_string("").unwrap())
 }
 

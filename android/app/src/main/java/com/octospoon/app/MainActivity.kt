@@ -2,6 +2,7 @@ package com.octospoon.app
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
@@ -47,6 +48,7 @@ class MainActivity : AppCompatActivity() {
         contentResolver.openInputStream(uri)?.use { input ->
             file.outputStream().use { out -> input.copyTo(out) }
         }
+        selectedApkPath = file.absolutePath
         val info = OctoNative.inspectApk(file.absolutePath)
         val compat = OctoNative.compatibility(file.absolutePath)
         val needs = OctoNative.needsTranslation(file.absolutePath)
@@ -106,12 +108,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent?) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIncomingIntent(intent)
     }
 
     private fun createShortcut() {
+        if (Build.VERSION.SDK_INT < 25) {
+            status.text = "Pinned shortcuts need Android 7.1 or newer."
+            return
+        }
         val path = selectedApkPath
         if (path == null) {
             status.text = "Pick an APK first, then create a shortcut."
