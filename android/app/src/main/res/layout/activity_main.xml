@@ -14,6 +14,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Run ARM64 ELF" />
+    <Button
+        android:id="@+id/shizukuButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Open Shizuku" />
     <TextView
         android:id="@+id/status"
         android:layout_width="match_parent"

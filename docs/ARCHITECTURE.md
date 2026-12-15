@@ -6,6 +6,19 @@ memory and CPU as possible, without a full emulator or second OS.
 
 ## Reality check
 A 32-bit kernel cannot load or execute a 64-bit ELF. There is no native path.
+This is true even on 64-bit-capable SoCs shipped with a 32-bit kernel (e.g.
+Samsung Galaxy A13): the kernel, not the CPU, decides what can run.
+Shizuku grants elevated (shell/root) permissions to apps, but it does NOT
+change the kernel's bitness, so it cannot by itself make 64-bit native code
+run on a 32-bit kernel.
+
+The working options for 64-bit apps on such a device are:
+1. Replace the kernel and userspace with a 64-bit ROM (requires root + a
+   device-specific build; see droidwin's A13 guide). OctoSpoon can then run
+   them natively with no translation.
+2. Use a translator/emulator (heavy; OctoSpoon's AArch64 interpreter is the
+   first step toward this and currently runs ELF64 binaries).
+
 OctoSpoon therefore classifies each APK (`octo-core::compat`) into one of:
 
 1. **Native** - a library for the host ABI is present; run directly

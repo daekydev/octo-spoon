@@ -375,6 +375,36 @@ impl GuestCpu {
             self.write_u64(addr, v)?;
             return Ok(Ctrl::Next);
         }
+        // LDP (64-bit, signed offset, no writeback)
+        if (insn & 0xFFC00000) == 0xA9400000 {
+            let rt = (insn & 0x1F) as u32;
+            let rt2 = ((insn >> 10) & 0x1F) as u32;
+            let rn = ((insn >> 5) & 0x1F) as u32;
+            let imm7 = ((insn >> 15) & 0x7F) as i32;
+            let off = ((imm7 << 25) >> 25) as i64 * 8;
+            let base = self.sp_or_zero(rn) as i64;
+            let addr = (base + off) as u64;
+            let v1 = self.read_u64(addr)?;
+            let v2 = self.read_u64(addr.wrapping_add(8))?;
+            self.set_sp_or_reg(rt, v1);
+            self.set_sp_or_reg(rt2, v2);
+            return Ok(Ctrl::Next);
+        }
+        // STP (64-bit, signed offset, no writeback)
+        if (insn & 0xFFC00000) == 0xA9000000 {
+            let rt = (insn & 0x1F) as u32;
+            let rt2 = ((insn >> 10) & 0x1F) as u32;
+            let rn = ((insn >> 5) & 0x1F) as u32;
+            let imm7 = ((insn >> 15) & 0x7F) as i32;
+            let off = ((imm7 << 25) >> 25) as i64 * 8;
+            let base = self.sp_or_zero(rn) as i64;
+            let addr = (base + off) as u64;
+            let v1 = self.sp_or_zero(rt);
+            let v2 = self.sp_or_zero(rt2);
+            self.write_u64(addr, v1)?;
+            self.write_u64(addr.wrapping_add(8), v2)?;
+            return Ok(Ctrl::Next);
+        }
         // Data processing immediate: ADD/SUB/ADDS/SUBS
         let opi = insn & 0xFF000000;
         if opi == 0x91000000 || opi == 0xD1000000 || opi == 0xB1000000 || opi == 0xF1000000 {
