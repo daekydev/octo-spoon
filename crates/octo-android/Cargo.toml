@@ -1,0 +1,15 @@
+[package]
+name = "octo-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+octo-core = { path = "../octo-core" }
+octo-engine = { path = "../octo-engine" }
+jni = { workspace = true }
+log = { workspace = true }
+android_logger = "0.13"
