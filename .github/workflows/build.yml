@@ -22,7 +22,7 @@ jobs:
       - name: Set up Android SDK
         run: |
           set -e
-          SDK=/usr/local/lib/android/sdk
+          SDK=$HOME/android-sdk
           mkdir -p "$SDK/cmdline-tools"
           cd /tmp
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline.zip
