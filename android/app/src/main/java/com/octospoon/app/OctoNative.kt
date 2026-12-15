@@ -12,4 +12,5 @@ object OctoNative {
     external fun needsTranslation(path: String): Boolean
     external fun runElf(path: String): String
     external fun memoryLimitBytes(): Long
+    external fun qemuCommand(guestImage: String, apkPath: String, ramMb: Int): String
 }

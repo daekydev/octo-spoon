@@ -35,6 +35,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.shortcutButton).setOnClickListener {
             createShortcut()
         }
+        findViewById<Button>(R.id.vmButton).setOnClickListener {
+            launchVm()
+        }
         handleIncomingIntent(intent)
         refreshStatus()
     }
@@ -131,6 +134,25 @@ class MainActivity : AppCompatActivity() {
         sm.requestPinShortcut(shortcut, null)
         status.text = "Shortcut requested. Accept it on the home screen.\n" +
             "Opening it runs the app through OctoSpoon."
+    }
+
+    private fun launchVm() {
+        val guestImage = "/data/local/tmp/android-arm64.img"
+        val apk = selectedApkPath ?: ""
+        val cmd = OctoNative.qemuCommand(guestImage, apk, 512)
+        status.text = "VM command:\n$cmd\n\nLaunching..."
+        Thread {
+            try {
+                val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", cmd))
+                val out = proc.inputStream.bufferedReader().readText()
+                val err = proc.errorStream.bufferedReader().readText()
+                runOnUiThread {
+                    status.text = "VM stdout:\n$out\nVM stderr:\n$err"
+                }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "VM launch error: ${e.message}" }
+            }
+        }.start()
     }
 }
 

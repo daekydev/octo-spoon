@@ -24,6 +24,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Create shortcut for picked APK" />
+    <Button
+        android:id="@+id/vmButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Launch 64-bit VM (QEMU)" />
     <TextView
         android:id="@+id/status"
         android:layout_width="match_parent"

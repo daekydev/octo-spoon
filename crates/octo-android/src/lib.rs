@@ -2,7 +2,7 @@ use jni::objects::{JClass, JString};
 use jni::sys::jboolean;
 use jni::JNIEnv;
 use octo_core::{classify, inspect_apk, Arch, MemoryBudget};
-use octo_engine::{DefaultEngine, Engine, run_elf};
+use octo_engine::{DefaultEngine, Engine, qemu_command, run_elf};
 use std::fs::File;
 use std::io::BufReader;
 
@@ -127,6 +127,21 @@ pub extern "C" fn Java_com_octospoon_app_OctoNative_runElf<'a>(
             .new_string(format!("run error: {}", e))
             .unwrap_or_else(|_| env.new_string("").unwrap()),
     }
+}
+
+#[no_mangle]
+pub extern "C" fn Java_com_octospoon_app_OctoNative_qemuCommand<'a>(
+    mut env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    guestImage: JString<'a>,
+    apkPath: JString<'a>,
+    ramMb: jni::sys::jint,
+) -> JString<'a> {
+    let gi: String = env.get_string(&guestImage).map(|s| s.into()).unwrap_or_default();
+    let ap: String = env.get_string(&apkPath).map(|s| s.into()).unwrap_or_default();
+    let apk = if ap.is_empty() { None } else { Some(ap.as_str()) };
+    let cmd = qemu_command(&gi, apk, ramMb as u32);
+    env.new_string(cmd).unwrap_or_else(|_| env.new_string("").unwrap())
 }
 
 #[no_mangle]
